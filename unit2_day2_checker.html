@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit 2, Day 2 — Slope & Graphing Checker</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F4F1EC;--surface:#FFF;--border:#D6D0C4;--text:#2C2A26;--muted:#7A756B;--accent:#1B6B93;--accent-lt:#E8F1F5;--ok:#3A7D44;--ok-lt:#E6F2E8;--warn:#C4841D;--warn-lt:#FDF3E4;--err:#B33A3A;--err-lt:#FBEAEA}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+.hdr{background:#1A2332;color:#E8E4DD;padding:14px 20px;position:sticky;top:0;z-index:100}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hdr h1{font-size:1.1rem;font-weight:600}.hdr .sub{font-size:.72rem;color:#8A9BB0;margin-top:1px}
+.nav-row{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-bottom:4px}
+.nav-sep{width:1px;height:20px;background:#3A4556;margin:0 4px}
+.nd{padding:3px 8px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:.6rem;font-weight:600;border:1.5px solid #3A4556;color:#4A5568;background:transparent;cursor:pointer;transition:all .15s;white-space:nowrap}
+.nd:hover{border-color:#8A9BB0;color:#8A9BB0}
+.nd.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.nd.skipped{background:var(--warn);border-color:var(--warn);color:#fff}
+.nd.active{border-color:var(--accent);color:#fff;background:var(--accent)}
+.progress-bar{height:4px;background:#2A3344;border-radius:2px;margin:8px 20px 0;overflow:hidden}
+.progress-fill{height:100%;background:var(--ok);transition:width .4s ease}
+.main{max-width:680px;margin:0 auto;padding:16px 16px 60px}
+.sh{margin:20px 0 12px;padding:10px 16px;background:#1A2332;color:#E8E4DD;border-radius:10px}
+.sh h2{font-size:.9rem;font-weight:600}.sh p{font-size:.72rem;color:#8A9BB0;margin-top:2px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:14px;display:none}
+.card.v{display:block}.card.done{display:block;padding:10px 18px;background:var(--ok-lt);border-color:var(--ok)}.card.done .body{display:none}
+.done-check{color:var(--ok);font-weight:600;font-size:.82rem;display:inline;margin-left:8px}
+.qn{font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.qp{font-size:1rem;font-weight:600;margin-bottom:4px;line-height:1.5}
+.qp .note{font-weight:400;font-size:.88rem;color:var(--muted);display:block;margin-top:4px}
+.step{margin-bottom:16px;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.step-label{font-size:.72rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.chip-zone{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;min-height:50px}
+.chip{display:flex;align-items:center;gap:6px;padding:10px 18px;border:2px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;transition:all .18s;user-select:none;font-size:.92rem;font-weight:500}
+.chip:hover{border-color:var(--accent);background:var(--accent-lt);transform:translateY(-2px)}.chip:active{transform:scale(.95)}
+.chip.selected{border-color:var(--accent);background:var(--accent-lt);font-weight:600}
+.chip.correct{border-color:var(--ok);background:var(--ok-lt);color:var(--ok)}
+.chip.wrong{border-color:var(--err);background:var(--err-lt);animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#145A7A}
+.btn-next{background:var(--ok);color:#fff;margin-top:8px}.btn-next:hover{background:#2D6636}
+.fb{padding:10px 14px;border-radius:8px;font-size:.88rem;margin-top:10px;margin-bottom:10px;line-height:1.5}
+.fb.ok{background:var(--ok-lt);color:var(--ok);border:1px solid var(--ok)}
+.fb.warn{background:var(--warn-lt);color:var(--warn);border:1px solid var(--warn)}
+.fb.err{background:var(--err-lt);color:var(--err);border:1px solid var(--err)}
+.input-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.input-row input{font-family:'JetBrains Mono',monospace;font-size:1rem;padding:8px 12px;border:2px solid var(--border);border-radius:8px;width:140px}
+.input-row input:focus{outline:none;border-color:var(--accent)}
+.input-row input.correct{border-color:var(--ok);background:var(--ok-lt)}
+.input-row input.wrong{border-color:var(--err);background:var(--err-lt)}
+.locked{opacity:.35;pointer-events:none}
+.redirect-banner{background:#FFF3E0;border:2px solid #E65100;border-radius:10px;padding:16px 18px;margin:14px 0;font-size:.95rem;line-height:1.6;color:#BF360C}
+.btn-skip{background:var(--warn);color:#fff;margin-top:8px;font-size:.82rem;padding:8px 16px}.btn-skip:hover{background:#A56A10}
+.points-display{font-family:'JetBrains Mono',monospace;font-size:1.2rem;font-weight:600;padding:14px 16px;background:#f8f6f3;border-radius:8px;margin-bottom:14px;text-align:center;border:1px solid var(--border);line-height:1.8}
+.eq-display{font-family:'JetBrains Mono',monospace;font-size:1.2rem;font-weight:600;padding:14px 16px;background:#f8f6f3;border-radius:8px;margin-bottom:14px;text-align:center;border:1px solid var(--border)}
+.formula-ref{font-size:.82rem;color:var(--muted);margin-bottom:12px;font-style:italic}
+.slope-icon{display:inline-block;width:32px;height:24px;vertical-align:middle}
+.slope-icon svg{width:32px;height:24px}
+</style>
+</head>
+<body>
+<div class="hdr">
+<div class="hdr-top"><div><h1>Slope &amp; Graphing &mdash; Checker</h1><div class="sub">Unit 2, Day 2 &middot; Geometry 1</div></div></div>
+<div class="nav-row" id="nav"></div>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="pbar"></div></div>
+<div class="main" id="main"></div>
+<script>
+// ── SLOPE TYPE SVG ICONS ──
+var SLOPE_ICONS = {
+  positive: '<svg viewBox="0 0 32 24"><line x1="4" y1="20" x2="28" y2="4" stroke="#2C2A26" stroke-width="2"/></svg>',
+  negative: '<svg viewBox="0 0 32 24"><line x1="4" y1="4" x2="28" y2="20" stroke="#2C2A26" stroke-width="2"/></svg>',
+  zero: '<svg viewBox="0 0 32 24"><line x1="4" y1="12" x2="28" y2="12" stroke="#2C2A26" stroke-width="2"/></svg>',
+  undefined: '<svg viewBox="0 0 32 24"><line x1="16" y1="2" x2="16" y2="22" stroke="#2C2A26" stroke-width="2"/></svg>'
+};
+
+// ── PROBLEM DATA ──
+var STAGES = [
+  {t: 'Practice — Slope from Two Points', d: 'Use the slope formula. Show work on your practice sheet.'},
+  {t: 'Practice — Identify m and b', d: 'Read slope and y-intercept from the equation.'},
+  {t: 'Independent Practice', d: 'Mixed slope problems. Show all work.'}
+];
+
+var QS = [
+  // Stage 0: Slope from two points
+  {id:'p1',stage:0,num:'P-1',type:'slope',
+    p1:[1,3],p2:[5,7],
+    slopeType:'positive',rise:4,run:4,ans:'1',ansFrac:'1',
+    prompt:'Find the slope of the line through the points below.'},
+  {id:'p2',stage:0,num:'P-2',type:'slope',
+    p1:[-3,2],p2:[4,-5],
+    slopeType:'negative',rise:-7,run:7,ans:'-1',ansFrac:'-1',
+    prompt:'Find the slope of the line through the points below.'},
+  {id:'p3',stage:0,num:'P-3',type:'slope',
+    p1:[0,-6],p2:[3,0],
+    slopeType:'positive',rise:6,run:3,ans:'2',ansFrac:'2',
+    prompt:'Find the slope of the line through the points below.'},
+  {id:'p4',stage:0,num:'P-4',type:'slope',
+    p1:[2,5],p2:[8,5],
+    slopeType:'zero',rise:0,run:6,ans:'0',ansFrac:'0',
+    prompt:'Find the slope of the line through the points below.'},
+  {id:'p5',stage:0,num:'P-5',type:'slope',
+    p1:[-1,4],p2:[-1,-3],
+    slopeType:'undefined',rise:-7,run:0,ans:'undefined',ansFrac:'undefined',
+    prompt:'Find the slope of the line through the points below.'},
+
+  // Stage 1: Identify m and b
+  {id:'p6',stage:1,num:'P-6',type:'identify',
+    equation:'y = 3x + 1',m:'3',b:'1',
+    prompt:'Identify the slope and y-intercept.'},
+  {id:'p7',stage:1,num:'P-7',type:'identify',
+    equation:'y = -x + 4',m:'-1',b:'4',
+    prompt:'Identify the slope and y-intercept.'},
+  {id:'p8',stage:1,num:'P-8',type:'identify',
+    equation:'y = \u00BEx \u2212 2',m:'3/4',b:'-2',
+    prompt:'Identify the slope and y-intercept.',
+    note:'The fraction \u00BE is the slope. Write it as 3/4.'},
+
+  // Stage 2: Independent Practice (mixed)
+  {id:'ip1',stage:2,num:'IP-1',type:'slope',
+    p1:[2,-3],p2:[6,5],
+    slopeType:'positive',rise:8,run:4,ans:'2',ansFrac:'2',
+    prompt:'Find the slope of the line through the points below.'},
+  {id:'ip2',stage:2,num:'IP-2',type:'slope',
+    p1:[-5,1],p2:[3,-3],
+    slopeType:'negative',rise:-4,run:8,ans:'-1/2',ansFrac:'-1/2',
+    prompt:'Find the slope of the line through the points below.'},
+  {id:'ip3',stage:2,num:'IP-3',type:'slope',
+    p1:[4,7],p2:[-2,7],
+    slopeType:'zero',rise:0,run:-6,ans:'0',ansFrac:'0',
+    prompt:'Find the slope of the line through the points below.'},
+  {id:'ip4',stage:2,num:'IP-4',type:'identify',
+    equation:'y = -\u2154x + 5',m:'-2/3',b:'5',
+    prompt:'Identify the slope and y-intercept.'},
+  {id:'ip5',stage:2,num:'IP-5',type:'identify',
+    equation:'y = 4x',m:'4',b:'0',
+    prompt:'Identify the slope and y-intercept.',
+    note:'No \u201C+ b\u201D means the y-intercept is 0.'},
+  {id:'ip6',stage:2,num:'IP-6',type:'slope',
+    p1:[3,2],p2:[3,-4],
+    slopeType:'undefined',rise:-6,run:0,ans:'undefined',ansFrac:'undefined',
+    prompt:'Find the slope of the line through the points below.'}
+];
+
+// ── STATE ──
+var cur = 0;
+var state = QS.map(function(){ return {done:false, skipped:false, step:0, wrongs:{}} });
+var SLOPE_TYPES = ['positive','negative','zero','undefined'];
+
+// ── UTILITIES ──
+function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+function normFrac(s){
+  s = s.trim().toLowerCase();
+  if(s === 'undefined' || s === 'undef' || s === 'no slope') return 'undefined';
+  if(s.indexOf('/') > -1){
+    var parts = s.split('/');
+    var n = parseInt(parts[0]), d = parseInt(parts[1]);
+    if(isNaN(n) || isNaN(d) || d === 0) return s;
+    var g = gcd(Math.abs(n), Math.abs(d));
+    n /= g; d /= g;
+    if(d < 0){ n = -n; d = -d; }
+    return d === 1 ? ''+n : n+'/'+d;
+  }
+  var v = parseFloat(s);
+  if(isNaN(v)) return s;
+  // Try to convert common decimals to fractions
+  if(v === 0) return '0';
+  if(v === Math.floor(v)) return ''+Math.floor(v);
+  // check common fractions
+  var fracs = [[1,2],[1,3],[2,3],[1,4],[3,4],[1,5],[2,5],[3,5],[4,5]];
+  for(var i=0;i<fracs.length;i++){
+    var f = fracs[i][0]/fracs[i][1];
+    if(Math.abs(Math.abs(v) - f) < 0.001){
+      var sign = v < 0 ? '-' : '';
+      return sign + fracs[i][0]+'/'+fracs[i][1];
+    }
+  }
+  return s;
+}
+
+function gcd(a,b){ return b === 0 ? a : gcd(b, a%b); }
+
+function checkAnswer(input, correct){
+  return normFrac(input) === normFrac(correct);
+}
+
+// ── RENDER NAV ──
+function renderNav(){
+  var nav = document.getElementById('nav');
+  var h = '', lastStage = -1;
+  for(var i=0;i<QS.length;i++){
+    if(QS[i].stage !== lastStage){
+      if(lastStage >= 0) h += '<div class="nav-sep"></div>';
+      lastStage = QS[i].stage;
+    }
+    var cls = 'nd';
+    if(state[i].done) cls += ' done';
+    else if(state[i].skipped) cls += ' skipped';
+    else if(i === cur) cls += ' active';
+    h += '<button class="'+cls+'" onclick="goTo('+i+')">'+QS[i].num+'</button>';
+  }
+  nav.innerHTML = h;
+  // progress
+  var done = state.filter(function(s){return s.done;}).length;
+  document.getElementById('pbar').style.width = Math.round(done/QS.length*100)+'%';
+}
+
+// ── RENDER PROBLEM ──
+function renderProblem(){
+  var q = QS[cur], s = state[cur];
+  var main = document.getElementById('main');
+  var h = '';
+
+  // Stage header
+  var st = STAGES[q.stage];
+  if(cur === 0 || QS[cur-1].stage !== q.stage){
+    h += '<div class="sh"><h2>'+st.t+'</h2><p>'+st.d+'</p></div>';
+  }
+
+  h += '<div class="card v">';
+  h += '<div class="qn">'+q.num+'</div>';
+  h += '<div class="qp">'+q.prompt;
+  if(q.note) h += '<span class="note">'+q.note+'</span>';
+  h += '</div>';
+
+  if(s.done){
+    h += '<span class="done-check">\u2713 Complete</span>';
+    h += '</div>';
+  } else {
+    h += '<div class="body">';
+
+    if(q.type === 'slope'){
+      // Show points
+      h += '<div class="points-display">';
+      h += '('+q.p1[0]+', '+q.p1[1]+') &nbsp;&nbsp; and &nbsp;&nbsp; ('+q.p2[0]+', '+q.p2[1]+')';
+      h += '</div>';
+      h += '<div class="formula-ref">m = (y\u2082 \u2212 y\u2081) \u00F7 (x\u2082 \u2212 x\u2081)</div>';
+
+      // Step 1: Classify slope type
+      h += '<div class="step'+(s.step < 0 ? ' locked' : '')+'" id="step1">';
+      h += '<div class="step-label">Step 1 — What type of slope?</div>';
+      h += '<div class="chip-zone" id="type-chips">';
+      var order = shuffle(SLOPE_TYPES);
+      for(var i=0;i<order.length;i++){
+        var t = order[i];
+        h += '<div class="chip" data-type="'+t+'" onclick="checkType(this,\''+t+'\')">';
+        h += '<span class="slope-icon">'+SLOPE_ICONS[t]+'</span>';
+        h += '<span>'+t.charAt(0).toUpperCase()+t.slice(1)+'</span>';
+        h += '</div>';
+      }
+      h += '</div>';
+      h += '<div id="type-fb"></div>';
+      h += '</div>';
+
+      // Step 2: Enter slope value
+      var isSpecial = (q.slopeType === 'zero' || q.slopeType === 'undefined');
+      h += '<div class="step'+(s.step < 1 ? ' locked' : '')+'" id="step2">';
+      h += '<div class="step-label">Step 2 — '+(isSpecial ? 'Confirm the slope value' : 'Calculate the slope')+'</div>';
+      if(isSpecial){
+        h += '<div class="fb ok" style="display:block">Slope is <strong>'+q.ans+'</strong>. '+(q.slopeType==='zero'?'Zero in the numerator \u2192 slope = 0.':'Zero in the denominator \u2192 slope is undefined.')+'</div>';
+        h += '<button class="btn btn-next" onclick="finishProblem()">Next Problem \u2192</button>';
+      } else {
+        h += '<div class="input-row">';
+        h += '<span style="font-weight:600">m = </span>';
+        h += '<input type="text" id="slope-input" placeholder="fraction or integer" onkeydown="if(event.key===\'Enter\')checkSlope()">';
+        h += '<button class="btn btn-primary" onclick="checkSlope()">Check</button>';
+        h += '</div>';
+        h += '<div id="slope-fb"></div>';
+      }
+      h += '</div>';
+
+    } else if(q.type === 'identify'){
+      // Show equation
+      h += '<div class="eq-display">'+q.equation+'</div>';
+
+      // Step 1: Enter m
+      h += '<div class="step" id="step1">';
+      h += '<div class="step-label">Step 1 — What is the slope (m)?</div>';
+      h += '<div class="input-row">';
+      h += '<span style="font-weight:600">m = </span>';
+      h += '<input type="text" id="m-input" placeholder="slope" onkeydown="if(event.key===\'Enter\')checkM()">';
+      h += '<button class="btn btn-primary" onclick="checkM()">Check</button>';
+      h += '</div>';
+      h += '<div id="m-fb"></div>';
+      h += '</div>';
+
+      // Step 2: Enter b
+      h += '<div class="step locked" id="step2">';
+      h += '<div class="step-label">Step 2 — What is the y-intercept (b)?</div>';
+      h += '<div class="input-row">';
+      h += '<span style="font-weight:600">b = </span>';
+      h += '<input type="text" id="b-input" placeholder="y-intercept" onkeydown="if(event.key===\'Enter\')checkB()">';
+      h += '<button class="btn btn-primary" onclick="checkB()">Check</button>';
+      h += '</div>';
+      h += '<div id="b-fb"></div>';
+      h += '</div>';
+    }
+
+    h += '</div>'; // .body
+    h += '</div>'; // .card
+  }
+
+  // Navigation
+  h += '<div style="display:flex;justify-content:space-between;margin-top:16px">';
+  if(cur > 0) h += '<button class="btn" style="background:#eee;color:var(--text)" onclick="goTo('+(cur-1)+')">\u2190 Prev</button>';
+  else h += '<span></span>';
+  if(cur < QS.length-1 && s.done) h += '<button class="btn btn-next" onclick="goTo('+(cur+1)+')">Next \u2192</button>';
+  h += '</div>';
+
+  main.innerHTML = h;
+  renderNav();
+
+  // Auto-unlock step2 for special slope types
+  if(q.type === 'slope' && s.step >= 1){
+    var s2 = document.getElementById('step2');
+    if(s2) s2.classList.remove('locked');
+  }
+}
+
+// ── SLOPE TYPE CHECK ──
+function checkType(el, type){
+  var q = QS[cur], s = state[cur];
+  if(s.step > 0) return;
+
+  // Reset all chips
+  var chips = document.querySelectorAll('#type-chips .chip');
+  chips.forEach(function(c){ c.classList.remove('correct','wrong','selected'); });
+
+  var wk = 'type';
+  if(!s.wrongs[wk]) s.wrongs[wk] = 0;
+
+  if(type === q.slopeType){
+    el.classList.add('correct');
+    document.getElementById('type-fb').innerHTML = '<div class="fb ok">\u2713 Correct! The slope is '+q.slopeType+'.</div>';
+    s.step = 1;
+    // Unlock step 2
+    var s2 = document.getElementById('step2');
+    if(s2) s2.classList.remove('locked');
+    // For zero/undefined, auto-finish
+    if(q.slopeType === 'zero' || q.slopeType === 'undefined'){
+      // already shows confirm button
+    }
+  } else {
+    el.classList.add('wrong');
+    s.wrongs[wk]++;
+    if(s.wrongs[wk] >= 2){
+      document.getElementById('type-fb').innerHTML = '<div class="redirect-banner">\u270B Bring your practice sheet to your teacher and show them this problem. Think about the two points \u2014 do they share an x-value or a y-value?<br><button class="btn btn-skip" onclick="skipType()">Teacher helped \u2014 continue</button></div>';
+    } else {
+      var hint = 'Look at the two points. Do the y-values change? Do the x-values change?';
+      document.getElementById('type-fb').innerHTML = '<div class="fb err">\u2717 '+hint+'</div>';
+    }
+  }
+}
+
+function skipType(){
+  var q = QS[cur], s = state[cur];
+  s.step = 1;
+  s.skipped = true;
+  renderProblem();
+}
+
+// ── SLOPE VALUE CHECK ──
+function checkSlope(){
+  var q = QS[cur], s = state[cur];
+  var inp = document.getElementById('slope-input');
+  if(!inp) return;
+  var val = inp.value.trim();
+  if(!val) return;
+
+  var wk = 'slope';
+  if(!s.wrongs[wk]) s.wrongs[wk] = 0;
+
+  if(checkAnswer(val, q.ansFrac)){
+    inp.classList.add('correct');
+    inp.disabled = true;
+    document.getElementById('slope-fb').innerHTML = '<div class="fb ok">\u2713 Correct! m = '+q.ansFrac+'</div><button class="btn btn-next" onclick="finishProblem()">Next Problem \u2192</button>';
+  } else {
+    inp.classList.remove('correct');
+    inp.classList.add('wrong');
+    s.wrongs[wk]++;
+    setTimeout(function(){ inp.classList.remove('wrong'); }, 600);
+    if(s.wrongs[wk] >= 3){
+      document.getElementById('slope-fb').innerHTML = '<div class="redirect-banner">\u270B Bring your practice sheet to your teacher. Show them your substitution into the formula.<br><button class="btn btn-skip" onclick="skipSlope()">Teacher helped \u2014 continue</button></div>';
+    } else {
+      var hint = s.wrongs[wk] === 1
+        ? 'Check your subtraction carefully. Remember: subtracting a negative flips to addition.'
+        : 'Make sure you simplified the fraction completely. Enter as a fraction (like -3/4) or integer.';
+      document.getElementById('slope-fb').innerHTML = '<div class="fb err">\u2717 '+hint+'</div>';
+    }
+  }
+}
+
+function skipSlope(){
+  var q = QS[cur], s = state[cur];
+  s.skipped = true;
+  finishProblem();
+}
+
+// ── IDENTIFY m CHECK ──
+function checkM(){
+  var q = QS[cur], s = state[cur];
+  var inp = document.getElementById('m-input');
+  if(!inp) return;
+  var val = inp.value.trim();
+  if(!val) return;
+
+  var wk = 'm';
+  if(!s.wrongs[wk]) s.wrongs[wk] = 0;
+
+  if(checkAnswer(val, q.m)){
+    inp.classList.add('correct');
+    inp.disabled = true;
+    document.getElementById('m-fb').innerHTML = '<div class="fb ok">\u2713 Correct! m = '+q.m+'</div>';
+    // Unlock step 2
+    var s2 = document.getElementById('step2');
+    if(s2) s2.classList.remove('locked');
+    setTimeout(function(){ var bi = document.getElementById('b-input'); if(bi) bi.focus(); }, 200);
+  } else {
+    inp.classList.remove('correct');
+    inp.classList.add('wrong');
+    s.wrongs[wk]++;
+    setTimeout(function(){ inp.classList.remove('wrong'); }, 600);
+    if(s.wrongs[wk] >= 2){
+      document.getElementById('m-fb').innerHTML = '<div class="redirect-banner">\u270B Bring your practice sheet to your teacher. In y = mx + b, the slope m is the number multiplied by x.<br><button class="btn btn-skip" onclick="skipM()">Teacher helped \u2014 continue</button></div>';
+    } else {
+      document.getElementById('m-fb').innerHTML = '<div class="fb err">\u2717 In y = mx + b, the slope is the coefficient of x. Look at what\u2019s multiplied by x in the equation.</div>';
+    }
+  }
+}
+
+function skipM(){
+  var q = QS[cur], s = state[cur];
+  s.skipped = true;
+  var inp = document.getElementById('m-input');
+  if(inp){ inp.value = q.m; inp.classList.add('correct'); inp.disabled = true; }
+  document.getElementById('m-fb').innerHTML = '<div class="fb warn">m = '+q.m+' (teacher helped)</div>';
+  var s2 = document.getElementById('step2');
+  if(s2) s2.classList.remove('locked');
+}
+
+// ── IDENTIFY b CHECK ──
+function checkB(){
+  var q = QS[cur], s = state[cur];
+  var inp = document.getElementById('b-input');
+  if(!inp) return;
+  var val = inp.value.trim();
+  if(!val) return;
+
+  var wk = 'b';
+  if(!s.wrongs[wk]) s.wrongs[wk] = 0;
+
+  if(checkAnswer(val, q.b)){
+    inp.classList.add('correct');
+    inp.disabled = true;
+    document.getElementById('b-fb').innerHTML = '<div class="fb ok">\u2713 Correct! b = '+q.b+'</div><button class="btn btn-next" onclick="finishProblem()">Next Problem \u2192</button>';
+  } else {
+    inp.classList.remove('correct');
+    inp.classList.add('wrong');
+    s.wrongs[wk]++;
+    setTimeout(function(){ inp.classList.remove('wrong'); }, 600);
+    if(s.wrongs[wk] >= 2){
+      document.getElementById('b-fb').innerHTML = '<div class="redirect-banner">\u270B Bring your practice sheet to your teacher. In y = mx + b, the y-intercept b is the constant at the end.<br><button class="btn btn-skip" onclick="skipB()">Teacher helped \u2014 continue</button></div>';
+    } else {
+      var hint = 'In y = mx + b, the y-intercept is the constant term \u2014 the number that\u2019s NOT multiplied by x.';
+      if(q.equation.indexOf('x') > -1 && q.b === '0') hint += ' When there\u2019s no constant added, b = 0.';
+      document.getElementById('b-fb').innerHTML = '<div class="fb err">\u2717 '+hint+'</div>';
+    }
+  }
+}
+
+function skipB(){
+  var q = QS[cur], s = state[cur];
+  s.skipped = true;
+  finishProblem();
+}
+
+// ── NAVIGATION ──
+function finishProblem(){
+  state[cur].done = true;
+  if(cur < QS.length - 1){
+    cur++;
+    renderProblem();
+  } else {
+    renderProblem();
+    var main = document.getElementById('main');
+    main.innerHTML += '<div class="sh" style="background:var(--ok);margin-top:20px"><h2>\u2713 All problems complete!</h2><p>Great work. Check your practice sheet for completeness, then move to Khan Academy or ask your teacher about next steps.</p></div>';
+  }
+}
+
+function goTo(i){
+  cur = i;
+  renderProblem();
+}
+
+// ── INIT ──
+renderProblem();
+</script>
+</body>
+</html>
